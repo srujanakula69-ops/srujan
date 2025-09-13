@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Intelligent Campus Information System</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#6ee7b7;--muted:#94a3b8;--glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;min-height:100vh;background:linear-gradient(180deg,#071023 0%, #071029 60%);color:#e6eef6}
+    .wrap{max-width:980px;margin:36px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#60a5fa);display:flex;align-items:center;justify-content:center;font-weight:700;color:#012;text-shadow:0 1px 0 rgba(255,255,255,0.15)}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:4px 0 20px;color:var(--muted)}
+
+    .grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
+    /* sidebar */
+    .sidebar{background:var(--card);padding:14px;border-radius:12px;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .nav{display:flex;flex-direction:column;gap:8px}
+    .nav button{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:8px;color:var(--muted);text-align:left;cursor:pointer}
+    .nav button.active{background:linear-gradient(90deg,rgba(110,231,183,0.08),rgba(96,165,250,0.06));color:var(--accent);border-color:rgba(110,231,183,0.18)}
+    .module{margin-top:12px;padding:10px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border-radius:10px}
+
+    /* main */
+    .main{background:var(--card);padding:16px;border-radius:12px;min-height:440px;display:flex;flex-direction:column}
+    .header-row{display:flex;justify-content:space-between;align-items:center}
+    .search{display:flex;gap:8px;align-items:center}
+    .search input{padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;min-width:300px}
+    .chat{flex:1;margin-top:14px;display:flex;flex-direction:column;gap:10px;overflow:auto;padding-right:6px}
+    .bot, .user{max-width:78%;padding:12px;border-radius:12px}
+    .bot{align-self:flex-start;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border:1px solid rgba(255,255,255,0.03)}
+    .user{align-self:flex-end;background:linear-gradient(180deg, rgba(96,165,250,0.08), rgba(110,231,183,0.04));border:1px solid rgba(96,165,250,0.08);color:#051426}
+    .controls{display:flex;gap:8px;margin-top:10px}
+    .controls button{padding:10px 12px;border-radius:10px;border:none;cursor:pointer;background:#10233a;color:#e6eef6}
+
+    footer{margin-top:14px;color:var(--muted);font-size:13px}
+    .chip{display:inline-block;padding:6px 10px;background:rgba(255,255,255,0.03);border-radius:999px;border:1px solid rgba(255,255,255,0.03);color:var(--muted);font-size:13px;margin:4px}
+
+    @media (max-width:860px){.grid{grid-template-columns:1fr;}.search input{min-width:150px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">ICS</div>
+      <div>
+        <h1>Intelligent Campus Information System</h1>
+        <p class="lead">Ask about schedules, facilities, events, dining, library, or admin procedures — type naturally.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <aside class="sidebar">
+        <nav class="nav">
+          <button class="active" data-view="chat">Chatbot</button>
+          <button data-view="schedules">Academic Schedules</button>
+          <button data-view="facilities">Facility Timings</button>
+          <button data-view="events">Campus Events</button>
+          <button data-view="support">Administrative</button>
+        </nav>
+
+        <div class="module">
+          <strong>Quick actions</strong>
+          <div style="margin-top:8px">
+            <button id="btn-library" style="padding:8px 10px;border-radius:8px;border:none;cursor:pointer">When does the library close?</button>
+          </div>
+        </div>
+
+        <div class="module">
+          <strong>Shortcuts</strong>
+          <div style="margin-top:8px">
+            <span class="chip">library</span>
+            <span class="chip">dining</span>
+            <span class="chip">events</span>
+            <span class="chip">schedule</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="header-row">
+          <div><strong>CampusBot</strong> <span style="color:var(--muted);font-size:13px;margin-left:8px">AI-powered assistant (prototype)</span></div>
+          <div class="search">
+            <input id="query" placeholder="Ask something: e.g. 'When is the gym open?'" />
+            <button id="send">Ask</button>
+          </div>
+        </div>
+
+        <div id="chat" class="chat" aria-live="polite"></div>
+
+        <div class="controls">
+          <button id="clear">Clear</button>
+          <button id="sample">Show sample queries</button>
+        </div>
+
+        <footer>Prototype — built with HTML/CSS/JS. To add natural-language AI replace the local responder with an API call to your model of choice.</footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    /* Client-side UI + calls to backend */
+    const chatEl = document.getElementById('chat')
+    const input = document.getElementById('query')
+    const sendBtn = document.getElementById('send')
+    const clearBtn = document.getElementById('clear')
+    const sampleBtn = document.getElementById('sample')
+
+    const append = (who, text) => {
+      const el = document.createElement('div')
+      el.className = who === 'bot' ? 'bot' : 'user'
+      el.innerText = text
+      chatEl.appendChild(el)
+      chatEl.scrollTop = chatEl.scrollHeight
+    }
+
+    async function fetchReply(q){
+      try{
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: q })
+        })
+        if(!res.ok) throw new Error('Network error')
+        const data = await res.json()
+        return data.reply
+      }catch(e){
+        console.error(e)
+        return '⚠️ Server error, please try again later.'
+      }
+    }
+
+    sendBtn.addEventListener('click', async ()=>{
+      const q = input.value.trim()
+      if(!q) return
+      append('user', q)
+      append('bot', '⏳ Let me check...')
+      const answer = await fetchReply(q)
+      // remove the 'thinking' bubble (last bot) and replace with reply
+      const lastBots = chatEl.querySelectorAll('.bot')
+      if(lastBots.length) lastBots[lastBots.length-1].remove()
+      append('bot', answer)
+      input.value = ''
+    })
+
+    input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendBtn.click() })
+
+    clearBtn.addEventListener('click', ()=>{ chatEl.innerHTML = '' })
+
+    sampleBtn.addEventListener('click', ()=>{
+      append('bot', "Try typing: 'When does the library close?', 'Show upcoming events', 'How to get transcript', 'What's the cafeteria timing?'")
+    })
+
+    // sidebar navigation actions
+    document.querySelectorAll('.nav button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'))
+        btn.classList.add('active')
+        const view = btn.getAttribute('data-view')
+        // quick-n-dirty render: send a chat message representing the view
+        if(view === 'chat') append('bot', 'Hello! Ask me anything about campus services.')
+        else if(view === 'schedules') append('bot', '📘 Academic Schedule — Mon–Fri: 9:00 AM — 5:00 PM. Saturday: selected seminars.')
+        else if(view === 'facilities') append('bot', 'Facilities — Library: 8:00–20:00; Cafeteria: 7:30–21:00; Gym: 6:00–22:00')
+        else if(view === 'events') append('bot', '🎉 Events — Tech Fest (20 Sep 2025), Cultural Night (5 Oct 2025), Sports Meet (15 Nov 2025)')
+        else if(view === 'support') append('bot', 'Administrative — Registrar Office (Mon–Fri, 10:00–16:00). For transcripts, use the admin portal.')
+      })
+    })
+
+    // quick action
+    document.getElementById('btn-library').addEventListener('click', ()=>{
+      input.value = 'When does the library close?'
+      sendBtn.click()
+    })
+
+    // initial welcome
+    append('bot', 'Welcome to the Intelligent Campus Information System — ask me about schedules, facilities, events, dining, library or admin procedures.')
+  </script>
+
+  <!-- Backend files included below for convenience: app.py, requirements.txt, Dockerfile -->
+  <!-- app.py -->
+  <!--
+  Save this file as app.py in the same project root. This Flask backend provides a /api/chat endpoint
+  and can optionally call an LLM (OpenAI) if you set OPENAI_API_KEY as an environment variable.
+  -->
+
+  <template id="backend-app-py">
+from flask import Flask, request, jsonify, send_from_directory
+import re
+import os
+
+# Optional: Uncomment and install openai to enable LLM answers (instructions in requirements.txt)
+# import openai
+
+app = Flask(_name_, static_folder='static', static_url_path='')
+
+# Simple keyword-based responder as fallback
+def campus_response(user_input: str) -> str:
+    text = (user_input or '').lower()
+
+    # Academic schedules
+    if re.search(r"\b(class|schedule|timetable)\b", text):
+        return "📘 Academic Schedule — Mon–Fri: 9:00 AM – 5:00 PM. Saturday: seminars if scheduled. Sunday: holiday."
+
+    # Facility timings
+    if re.search(r"\b(library|cafeteria|gym|facility|timing|open|close)\b", text):
+        if 'library' in text:
+            return "🏛 Library: 8:00 AM – 8:00 PM (Mon–Sat). Study rooms available until 10:00 PM on exam weeks."
+        if 'cafeteria' in text or 'canteen' in text:
+            return "🍴 Cafeteria: 7:30 AM – 9:00 PM."
+        if 'gym' in text:
+            return "🏋️ Gym: 6:00 AM – 10:00 PM."
+        return "Facilities: Library 8:00–20:00, Cafeteria 7:30–21:00, Gym 6:00–22:00."
+
+    # Events
+    if re.search(r"\b(event|fest|cultural|sports)\b", text):
+        return "🎉 Events — Tech Fest (20 Sep 2025), Cultural Night (5 Oct 2025), Sports Meet (15 Nov 2025)."
+
+    # Dining
+    if re.search(r"\b(food|dining|meal|canteen)\b", text):
+        return "🍽 Dining Services — Veg & Non-Veg meals available daily."
+
+    # Library resources
+    if re.search(r"\b(book|resources|ebooks|study)\b", text):
+        return "📚 Library Resources — 50,000+ books, e-journals, study rooms."
+
+    # Administrative
+    if re.search(r"\b(admin|admission|fees|registrar|document|certificate|transcript)\b", text):
+        return "🗂 Admin Office — Visit Registrar (Mon–Fri, 10 AM – 4 PM). For transcripts, use the admin portal."
+
+    return "🤖 Sorry, I didn’t understand. Try asking about classes, library, events, dining, or admin."
+
+
+# Optional LLM bridge: if OPENAI_API_KEY is set and 'use_llm' is true in the request, forward the question
+# to OpenAI's API and return the generated response. This block is left commented to avoid forcing users to install OpenAI.
+#
+# def ask_openai(prompt: str) -> str:
+#     openai.api_key = os.environ.get('OPENAI_API_KEY')
+#     if not openai.api_key:
+#         return None
+#     resp = openai.ChatCompletion.create(
+#         model='gpt-4o-mini',
+#         messages=[{"role":"user","content":prompt}],
+#         max_tokens=400
+#     )
+#     return resp.choices[0].message.content.strip()
+
+
+@app.route('/api/chat', methods=['POST'])
+def api_chat():
+    payload = request.get_json() or {}
+    message = payload.get('message', '')
+    use_llm = payload.get('use_llm', False)
+
+    # If LLM requested and key present, forward to LLM (uncomment ask_openai above to enable)
+    if use_llm and os.environ.get('OPENAI_API_KEY'):
+        # llm_reply = ask_openai(message)
+        # if llm_reply:
+        #     return jsonify({'reply': llm_reply})
+        pass
+
+    reply = campus_response(message)
+    return jsonify({'reply': reply})
+
+
+# Serve frontend static file (index.html) if present in /static or project root
+@app.route('/')
+def index():
+    # If you build a static bundle into ./static/index.html let Flask serve it
+    if os.path.exists('static/index.html'):
+        return send_from_directory('static', 'index.html')
+    # Otherwise, return a small message
+    return "Intelligent Campus Info API is running. Serve the provided index.html from your webserver."
+
+
+if _name_ == '_main_':
+    app.run(host='0.0.0.0', port=5000, debug=True)
+  </template>
+
+  <!-- requirements.txt -->
+  <template id="requirements-txt">
+Flask>=2.0
+# optional: openai
+# openai>=0.27.0
+  </template>
+
+  <!-- Dockerfile (optional) -->
+  <template id="dockerfile">
+# Use an official lightweight Python image
+FROM python:3.11-slim
+WORKDIR /app
+COPY . /app
+RUN pip install --no-cache-dir -r requirements.txt
+EXPOSE 5000
+CMD ["python", "app.py"]
+  </template>
+
+  <!-- Instructions -->
+  <div style="display:none" id="instructions">
+  1) Place index.html (this file) in your frontend server or the project root.\n
+  2) Save the backend template (app.py) to the project root.\n
+  3) Install dependencies: pip install -r requirements.txt\n
+  4) Run backend: python app.py\n
+  5) For local development, serve the frontend and ensure fetch requests go to http://localhost:5000/api/chat (or adjust proxy settings).\n
+  Optional: Set OPENAI_API_KEY env var and enable the OpenAI block in app.py to use an LLM for richer answers.
+  </div>
+</body>
+</html>
